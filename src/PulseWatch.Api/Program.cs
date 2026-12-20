@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
+using PulseWatch.Api;
 using PulseWatch.Application;
 using PulseWatch.Infrastructure;
 
@@ -14,6 +15,8 @@ var jwtKey = Environment.GetEnvironmentVariable("PULSEWATCH_JWT_KEY") ?? builder
 if (!builder.Environment.IsDevelopment() && jwtKey.StartsWith("dev-only", StringComparison.Ordinal)) throw new InvalidOperationException("PULSEWATCH_JWT_KEY must be configured outside Development.");
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o => o.TokenValidationParameters = new TokenValidationParameters { ValidateIssuerSigningKey = true, IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)), ValidateIssuer = false, ValidateAudience = false, ClockSkew = TimeSpan.FromSeconds(10) });
 builder.Services.AddAuthorization();
+builder.Services.AddSignalR();
+builder.Services.AddSingleton<IRealtimePublisher, SignalRRealtimePublisher>();
 builder.Services.AddControllers().AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddHealthChecks().AddCheck("api", () => Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Healthy());
@@ -24,5 +27,6 @@ app.MapHealthChecks("/api/health");
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+app.MapHub<PulseWatchHub>("/hubs/pulsewatch");
 app.Run();
 public partial class Program { }

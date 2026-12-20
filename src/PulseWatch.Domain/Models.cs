@@ -4,6 +4,7 @@ public enum MonitorStatus { Pending, Up, Degraded, Down, Paused }
 public enum HttpMethodKind { Get, Head, Post }
 public enum FailureReason { None, Timeout, ConnectionFailure, DnsFailure, InvalidStatusCode, ResponseTextMismatch, SlowResponse, SslError, Unknown }
 public enum IncidentStatus { Open, Acknowledged, Resolved }
+public enum NotificationChannelType { Email, Webhook }
 
 public sealed class Monitor
 {
@@ -70,6 +71,10 @@ public sealed class Incident
     public void Acknowledge() { if (Status == IncidentStatus.Open) Status = IncidentStatus.Acknowledged; }
     public void Resolve(DateTime utc) { if (Status != IncidentStatus.Resolved) { ResolvedAtUtc = utc; LastCheckedAtUtc = utc; Status = IncidentStatus.Resolved; } }
 }
+
+public sealed class NotificationChannel
+{ public Guid Id { get; init; } = Guid.NewGuid(); public Guid OwnerId { get; init; } public string Name { get; init; } = string.Empty; public NotificationChannelType Type { get; init; } public string Endpoint { get; init; } = string.Empty; public bool IsEnabled { get; private set; } = true; public void Disable() => IsEnabled = false; }
+public sealed record NotificationDelivery(Guid Id, Guid ChannelId, Guid? IncidentId, DateTime AttemptedAtUtc, bool Succeeded, string? ErrorMessage);
 
 public static class UptimeCalculator
 { public static double Percentage(IEnumerable<CheckResult> checks) { var completed = checks.ToArray(); return completed.Length == 0 ? 0 : Math.Round(completed.Count(x => x.IsSuccess) * 100d / completed.Length, 3); } }

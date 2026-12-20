@@ -5,6 +5,8 @@ using DomainMonitor = PulseWatch.Domain.Monitor;
 namespace PulseWatch.Application;
 
 public interface IClock { DateTime UtcNow { get; } }
+public interface IRealtimePublisher { Task PublishMonitorChangedAsync(DomainMonitor monitor, CheckResult result, CancellationToken token); }
+public sealed class NullRealtimePublisher : IRealtimePublisher { public Task PublishMonitorChangedAsync(DomainMonitor _, CheckResult __, CancellationToken ___) => Task.CompletedTask; }
 public sealed class SystemClock : IClock { public DateTime UtcNow => DateTime.UtcNow; }
 public interface IMonitorStore { IReadOnlyCollection<DomainMonitor> Monitors { get; } IReadOnlyCollection<CheckResult> Checks { get; } IReadOnlyCollection<Incident> Incidents { get; } void Add(DomainMonitor monitor); void Add(CheckResult result); void Add(Incident incident); void Save(DomainMonitor monitor); void Save(Incident incident); }
 public sealed class InMemoryMonitorStore : IMonitorStore
@@ -12,8 +14,8 @@ public sealed class InMemoryMonitorStore : IMonitorStore
 
 public sealed class MonitorCheckService
 {
-    private readonly IMonitorStore _store; private readonly IHttpClientFactory _http; private readonly IClock _clock; private readonly ILogger<MonitorCheckService> _logger;
-    public MonitorCheckService(IMonitorStore store, IHttpClientFactory http, IClock clock, ILogger<MonitorCheckService> logger) { _store = store; _http = http; _clock = clock; _logger = logger; }
+    private readonly IMonitorStore _store; private readonly IHttpClientFactory _http; private readonly IClock _clock; private readonly ILogger<MonitorCheckService> _logger; private readonly IRealtimePublisher _realtime;
+    public MonitorCheckService(IMonitorStore store, IHttpClientFactory http, IClock clock, ILogger<MonitorCheckService> logger, IRealtimePublisher realtime) { _store = store; _http = http; _clock = clock; _logger = logger; _realtime = realtime; }
 
     public async Task<CheckResult> ExecuteAsync(DomainMonitor monitor, CancellationToken token)
     {
@@ -37,7 +39,7 @@ public sealed class MonitorCheckService
         { monitor.RecordFailure(_clock.UtcNow); result = Failure(monitor, started, FailureReason.ConnectionFailure, ex.Message); }
         catch (Exception ex) when (ex is UriFormatException || ex is System.Net.Sockets.SocketException)
         { monitor.RecordFailure(_clock.UtcNow); result = Failure(monitor, started, FailureReason.DnsFailure, ex.Message); }
-        _store.Add(result); UpdateIncident(monitor, result); monitor.ScheduleNext(_clock.UtcNow.AddSeconds(monitor.IntervalSeconds)); _store.Save(monitor);
+        _store.Add(result); UpdateIncident(monitor, result); monitor.ScheduleNext(_clock.UtcNow.AddSeconds(monitor.IntervalSeconds)); _store.Save(monitor); await _realtime.PublishMonitorChangedAsync(monitor, result, token);
         _logger.LogInformation("Monitor check {MonitorId} completed with {Result} in {Duration}ms", monitor.Id, result.IsSuccess ? "success" : result.FailureReason.ToString(), result.DurationMs);
         return result;
     }
