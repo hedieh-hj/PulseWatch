@@ -9,11 +9,17 @@ services:
     healthcheck: { test: [CMD-SHELL, 'pg_isready -U pulsewatch -d pulsewatch'], interval: 10s, timeout: 5s, retries: 5 }
   api:
     build: { context: ., dockerfile: Dockerfile.api }
-    environment: [ASPNETCORE_URLS=http://+:8080]
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+      PULSEWATCH_USE_DATABASE: "true"
+      PULSEWATCH_DATABASE: Host=postgres;Port=5432;Database=${POSTGRES_DB:-pulsewatch};Username=${POSTGRES_USER:-pulsewatch};Password=${POSTGRES_PASSWORD:-change-me}
     ports: ['8080:8080']
     depends_on: { postgres: { condition: service_healthy } }
   worker:
     build: { context: ., dockerfile: Dockerfile.worker }
+    environment:
+      PULSEWATCH_USE_DATABASE: "true"
+      PULSEWATCH_DATABASE: Host=postgres;Port=5432;Database=${POSTGRES_DB:-pulsewatch};Username=${POSTGRES_USER:-pulsewatch};Password=${POSTGRES_PASSWORD:-change-me}
     depends_on: { postgres: { condition: service_healthy } }
   frontend:
     build: { context: src/PulseWatch.Web, dockerfile: Dockerfile }

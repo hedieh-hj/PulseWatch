@@ -27,6 +27,7 @@ The Worker uses a central loop and each monitor's `NextCheckAtUtc`; it does not 
 - Health endpoint at `/api/health`.
 - Vue/Vite responsive dashboard shell.
 - Docker Compose topology for PostgreSQL, API, Worker and frontend.
+- EF Core/Npgsql persistence adapter activated with `PULSEWATCH_USE_DATABASE=true`; local development keeps an in-memory fallback.
 
 ## Run locally
 

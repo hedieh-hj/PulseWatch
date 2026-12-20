@@ -6,9 +6,9 @@ namespace PulseWatch.Application;
 
 public interface IClock { DateTime UtcNow { get; } }
 public sealed class SystemClock : IClock { public DateTime UtcNow => DateTime.UtcNow; }
-public interface IMonitorStore { IReadOnlyCollection<DomainMonitor> Monitors { get; } IReadOnlyCollection<CheckResult> Checks { get; } IReadOnlyCollection<Incident> Incidents { get; } void Add(DomainMonitor monitor); void Add(CheckResult result); void Add(Incident incident); }
+public interface IMonitorStore { IReadOnlyCollection<DomainMonitor> Monitors { get; } IReadOnlyCollection<CheckResult> Checks { get; } IReadOnlyCollection<Incident> Incidents { get; } void Add(DomainMonitor monitor); void Add(CheckResult result); void Add(Incident incident); void Save(DomainMonitor monitor); void Save(Incident incident); }
 public sealed class InMemoryMonitorStore : IMonitorStore
-{ private readonly List<DomainMonitor> _monitors = new(); private readonly List<CheckResult> _checks = new(); private readonly List<Incident> _incidents = new(); public IReadOnlyCollection<DomainMonitor> Monitors => _monitors; public IReadOnlyCollection<CheckResult> Checks => _checks; public IReadOnlyCollection<Incident> Incidents => _incidents; public void Add(DomainMonitor x) => _monitors.Add(x); public void Add(CheckResult x) => _checks.Add(x); public void Add(Incident x) => _incidents.Add(x); }
+{ private readonly List<DomainMonitor> _monitors = new(); private readonly List<CheckResult> _checks = new(); private readonly List<Incident> _incidents = new(); public IReadOnlyCollection<DomainMonitor> Monitors => _monitors; public IReadOnlyCollection<CheckResult> Checks => _checks; public IReadOnlyCollection<Incident> Incidents => _incidents; public void Add(DomainMonitor x) => _monitors.Add(x); public void Add(CheckResult x) => _checks.Add(x); public void Add(Incident x) => _incidents.Add(x); public void Save(DomainMonitor _) { } public void Save(Incident _) { } }
 
 public sealed class MonitorCheckService
 {
@@ -37,7 +37,7 @@ public sealed class MonitorCheckService
         { monitor.RecordFailure(_clock.UtcNow); result = Failure(monitor, started, FailureReason.ConnectionFailure, ex.Message); }
         catch (Exception ex) when (ex is UriFormatException || ex is System.Net.Sockets.SocketException)
         { monitor.RecordFailure(_clock.UtcNow); result = Failure(monitor, started, FailureReason.DnsFailure, ex.Message); }
-        _store.Add(result); UpdateIncident(monitor, result); monitor.ScheduleNext(_clock.UtcNow.AddSeconds(monitor.IntervalSeconds));
+        _store.Add(result); UpdateIncident(monitor, result); monitor.ScheduleNext(_clock.UtcNow.AddSeconds(monitor.IntervalSeconds)); _store.Save(monitor);
         _logger.LogInformation("Monitor check {MonitorId} completed with {Result} in {Duration}ms", monitor.Id, result.IsSuccess ? "success" : result.FailureReason.ToString(), result.DurationMs);
         return result;
     }
@@ -47,7 +47,7 @@ public sealed class MonitorCheckService
     {
         var active = _store.Incidents.FirstOrDefault(x => x.MonitorId == monitor.Id && x.Status != IncidentStatus.Resolved);
         if (monitor.Status == MonitorStatus.Down && !result.IsSuccess)
-        { if (active is null) _store.Add(new Incident { MonitorId = monitor.Id, FailureReason = result.FailureReason, FailureMessage = result.FailureMessage, StartedAtUtc = result.CompletedAtUtc }); else active.AddFailure(result.CompletedAtUtc); }
-        else if (active is not null && monitor.Status is MonitorStatus.Up or MonitorStatus.Degraded) active.Resolve(result.CompletedAtUtc);
+        { if (active is null) _store.Add(new Incident { MonitorId = monitor.Id, FailureReason = result.FailureReason, FailureMessage = result.FailureMessage, StartedAtUtc = result.CompletedAtUtc }); else { active.AddFailure(result.CompletedAtUtc); _store.Save(active); } }
+        else if (active is not null && monitor.Status is MonitorStatus.Up or MonitorStatus.Degraded) { active.Resolve(result.CompletedAtUtc); _store.Save(active); }
     }
 }
