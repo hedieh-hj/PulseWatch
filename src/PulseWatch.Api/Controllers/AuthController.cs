@@ -5,9 +5,10 @@ using System.Text;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
 using PulseWatch.Application;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace PulseWatch.Api.Controllers;
-[ApiController, Route("api/auth")]
+[ApiController, EnableRateLimiting("api"), Route("api/auth")]
 public sealed class AuthController : ControllerBase
 {
     private readonly IAuthService _auth; private readonly IConfiguration _configuration;

@@ -2,9 +2,10 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using PulseWatch.Application;
 using PulseWatch.Domain;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace PulseWatch.Api.Controllers;
-[ApiController, Authorize, Route("api/incidents")]
+[ApiController, Authorize, EnableRateLimiting("api"), Route("api/incidents")]
 public sealed class IncidentsController : ControllerBase
 {
     private readonly IMonitorStore _store; public IncidentsController(IMonitorStore store) => _store = store;

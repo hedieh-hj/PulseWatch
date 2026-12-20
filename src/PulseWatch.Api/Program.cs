@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using PulseWatch.Api;
+using System.Threading.RateLimiting;
 using PulseWatch.Application;
 using PulseWatch.Infrastructure;
 
@@ -15,6 +16,8 @@ var jwtKey = Environment.GetEnvironmentVariable("PULSEWATCH_JWT_KEY") ?? builder
 if (!builder.Environment.IsDevelopment() && jwtKey.StartsWith("dev-only", StringComparison.Ordinal)) throw new InvalidOperationException("PULSEWATCH_JWT_KEY must be configured outside Development.");
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o => o.TokenValidationParameters = new TokenValidationParameters { ValidateIssuerSigningKey = true, IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)), ValidateIssuer = false, ValidateAudience = false, ClockSkew = TimeSpan.FromSeconds(10) });
 builder.Services.AddAuthorization();
+builder.Services.AddCors(o => o.AddPolicy("frontend", p => p.WithOrigins(builder.Configuration["Frontend:Origin"] ?? "http://localhost:5173").AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
+builder.Services.AddRateLimiter(o => o.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context => RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions { PermitLimit = 120, Window = TimeSpan.FromMinutes(1), QueueLimit = 0, AutoReplenishment = true })));
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<IRealtimePublisher, SignalRRealtimePublisher>();
 builder.Services.AddControllers().AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
@@ -26,6 +29,9 @@ if (!app.Environment.IsDevelopment()) app.UseHttpsRedirection();
 app.MapHealthChecks("/api/health");
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseCors("frontend");
+app.UseRateLimiter();
+app.Use(async (context, next) => { var correlationId = context.Request.Headers.TryGetValue("X-Correlation-ID", out var incoming) && !string.IsNullOrWhiteSpace(incoming) ? incoming.ToString() : Guid.NewGuid().ToString("N"); context.Response.Headers["X-Correlation-ID"] = correlationId; context.Response.Headers["X-Content-Type-Options"] = "nosniff"; context.Response.Headers["X-Frame-Options"] = "DENY"; context.Response.Headers["Referrer-Policy"] = "no-referrer"; await next(); });
 app.MapControllers();
 app.MapHub<PulseWatchHub>("/hubs/pulsewatch");
 app.Run();

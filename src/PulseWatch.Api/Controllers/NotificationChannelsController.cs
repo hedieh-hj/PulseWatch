@@ -3,9 +3,10 @@ using Microsoft.AspNetCore.Mvc;
 using PulseWatch.Api;
 using PulseWatch.Application;
 using PulseWatch.Domain;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace PulseWatch.Api.Controllers;
-[ApiController, Authorize, Route("api/notification-channels")]
+[ApiController, Authorize, EnableRateLimiting("api"), Route("api/notification-channels")]
 public sealed class NotificationChannelsController : ControllerBase
 {
     private readonly INotificationStore _store; public NotificationChannelsController(INotificationStore store) => _store = store;
