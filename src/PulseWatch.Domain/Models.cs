@@ -75,6 +75,7 @@ public sealed class Incident
 public sealed class NotificationChannel
 { public Guid Id { get; init; } = Guid.NewGuid(); public Guid OwnerId { get; init; } public string Name { get; init; } = string.Empty; public NotificationChannelType Type { get; init; } public string Endpoint { get; init; } = string.Empty; public bool IsEnabled { get; private set; } = true; public void Disable() => IsEnabled = false; }
 public sealed record NotificationDelivery(Guid Id, Guid ChannelId, Guid? IncidentId, DateTime AttemptedAtUtc, bool Succeeded, string? ErrorMessage);
+public sealed class StatusPage { public Guid Id { get; init; } = Guid.NewGuid(); public Guid OwnerId { get; init; } public string Title { get; init; } = string.Empty; public string? Description { get; init; } public string PublicSlug { get; init; } = string.Empty; public bool IsEnabled { get; private set; } public List<Guid> MonitorIds { get; init; } = new(); public void Enable() => IsEnabled = true; public void Disable() => IsEnabled = false; }
 
 public static class UptimeCalculator
 { public static double Percentage(IEnumerable<CheckResult> checks) { var completed = checks.ToArray(); return completed.Length == 0 ? 0 : Math.Round(completed.Count(x => x.IsSuccess) * 100d / completed.Length, 3); } }
