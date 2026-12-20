@@ -58,9 +58,15 @@ User URLs are an SSRF boundary. Production must validate every DNS result, reval
 
 Uptime is `successful completed checks / total completed checks * 100`; pending and skipped checks are excluded. This MVP method can overrepresent long outages when checks are sparse, so time-weighted daily aggregates are planned.
 
+## MVP status
+
+Implemented: HTTP checks with failure/recovery thresholds, incidents, JWT auth, ownership from claims, EF Core/Npgsql adapter, SignalR updates, webhook channel API, SSL endpoint, public status pages, rate limiting, security headers, CORS, correlation IDs, retention worker and responsive Vue dashboard shell.
+
+Still planned for production hardening: persistent Identity/refresh-token storage in PostgreSQL, encrypted monitor headers, DNS rebinding-safe resolution and redirect revalidation, email delivery, OpenTelemetry exporters, Testcontainers integration suite, and the remaining CRUD screens.
+
 ## Roadmap
 
-EF Core/PostgreSQL and Identity; durable leases and retention; incident notifications; SignalR and SSL expiry; public status pages; Testcontainers; OpenTelemetry; rate limiting; and production Vue flows.
+Production Identity persistence, encrypted secrets, DNS rebinding-safe SSRF resolution, email delivery, OpenTelemetry exporters, Testcontainers integration suite, and remaining CRUD screens.
 
 ## License
 
