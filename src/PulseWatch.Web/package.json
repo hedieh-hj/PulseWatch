@@ -1,0 +1,1 @@
+{"name":"pulsewatch-web","private":true,"version":"0.1.0","type":"module","scripts":{"dev":"vite","build":"vite build"},"dependencies":{"@vitejs/plugin-vue":"latest","vite":"latest","typescript":"latest","vue":"latest","pinia":"latest","vue-router":"latest","axios":"latest","echarts":"latest","vue-echarts":"latest"},"devDependencies":{}}

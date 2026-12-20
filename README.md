@@ -1,0 +1,62 @@
+# PulseWatch
+
+PulseWatch is an open-source HTTP/HTTPS monitoring dashboard for endpoint availability, response time, status transitions and incidents.
+
+> Bootstrap status: this repository targets the installed .NET 7 SDK so it builds in this environment. Upgrade `TargetFramework` to the latest supported LTS when that SDK is available.
+
+## Architecture
+
+PulseWatch uses a modular-monolith shape. Domain rules are isolated from the HTTP host and worker, so PostgreSQL, SignalR and notification adapters can be added without moving business logic into controllers.
+
+```text
+Api ───────┐
+Worker ────┼──> Application ──> Domain
+           └──> Infrastructure
+Web (Vue) ─────── REST API / SignalR boundary
+```
+
+The Worker uses a central loop and each monitor's `NextCheckAtUtc`; it does not create one permanent timer per monitor. The production persistence adapter should acquire a lease before executing a check, making the flow safe for multiple worker instances.
+
+## Current vertical slice
+
+- Monitor model with allowed intervals, failure/recovery thresholds and status transitions.
+- SSRF guard for schemes, loopback, private/reserved IP literals and ports.
+- Central Worker using `IHttpClientFactory`, cancellation and per-monitor timeout.
+- Monitor list/create/pause/resume/check history/uptime endpoints.
+- Incident list and acknowledge endpoint.
+- Health endpoint at `/api/health`.
+- Vue/Vite responsive dashboard shell.
+- Docker Compose topology for PostgreSQL, API, Worker and frontend.
+
+## Run locally
+
+```powershell
+$env:DOTNET_CLI_HOME = "$PWD/.dotnet-cli"
+dotnet restore PulseWatch.sln --ignore-failed-sources
+dotnet build PulseWatch.sln --no-restore
+dotnet run --project src/PulseWatch.Api/PulseWatch.Api.csproj
+```
+
+Run domain checks with `dotnet run --project tests/PulseWatch.UnitTests/PulseWatch.UnitTests.csproj`.
+
+The frontend is in `src/PulseWatch.Web`. Install Node.js 20+ and run `npm install; npm run dev` from that directory.
+
+## Docker
+
+Copy `.env.example` to `.env`, change secrets, then run `docker compose up --build`.
+
+Real secrets must stay in environment variables or a secret manager and must never be committed.
+
+## Security and uptime
+
+User URLs are an SSRF boundary. Production must validate every DNS result, revalidate redirects, enforce response-size limits, redact sensitive headers, and use an allowlist for private-network monitoring. Private-network monitoring defaults to false.
+
+Uptime is `successful completed checks / total completed checks * 100`; pending and skipped checks are excluded. This MVP method can overrepresent long outages when checks are sparse, so time-weighted daily aggregates are planned.
+
+## Roadmap
+
+EF Core/PostgreSQL and Identity; durable leases and retention; incident notifications; SignalR and SSL expiry; public status pages; Testcontainers; OpenTelemetry; rate limiting; and production Vue flows.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
