@@ -31,4 +31,5 @@ public sealed class EfMonitorStore : IMonitorStore
     public void Add(Incident incident) { using var db = _factory.CreateDbContext(); db.Incidents.Add(incident); db.SaveChanges(); }
     public void Save(DomainMonitor monitor) { using var db = _factory.CreateDbContext(); db.Monitors.Update(monitor); db.SaveChanges(); }
     public void Save(Incident incident) { using var db = _factory.CreateDbContext(); db.Incidents.Update(incident); db.SaveChanges(); }
+    public int DeleteChecksOlderThan(DateTime cutoffUtc, int batchSize) { using var db = _factory.CreateDbContext(); var old = db.CheckResults.Where(x => x.CheckedAtUtc < cutoffUtc).OrderBy(x => x.CheckedAtUtc).Take(batchSize).ToList(); db.CheckResults.RemoveRange(old); db.SaveChanges(); return old.Count; }
 }

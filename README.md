@@ -29,6 +29,7 @@ The Worker uses a central loop and each monitor's `NextCheckAtUtc`; it does not 
 - Docker Compose topology for PostgreSQL, API, Worker and frontend.
 - EF Core/Npgsql persistence adapter activated with `PULSEWATCH_USE_DATABASE=true`; local development keeps an in-memory fallback.
 - JWT Register/Login/Refresh endpoints with ownership derived from the authenticated user claim.
+- Daily batch retention worker for old check results (90 days by default).
 
 ## Run locally
 
