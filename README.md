@@ -28,6 +28,7 @@ The Worker uses a central loop and each monitor's `NextCheckAtUtc`; it does not 
 - Vue/Vite responsive dashboard shell.
 - Docker Compose topology for PostgreSQL, API, Worker and frontend.
 - EF Core/Npgsql persistence adapter activated with `PULSEWATCH_USE_DATABASE=true`; local development keeps an in-memory fallback.
+- JWT Register/Login/Refresh endpoints with ownership derived from the authenticated user claim.
 
 ## Run locally
 
@@ -47,6 +48,8 @@ The frontend is in `src/PulseWatch.Web`. Install Node.js 20+ and run `npm instal
 Copy `.env.example` to `.env`, change secrets, then run `docker compose up --build`.
 
 Real secrets must stay in environment variables or a secret manager and must never be committed.
+
+Authentication endpoints are `POST /api/auth/register`, `POST /api/auth/login` and `POST /api/auth/refresh`. Send the returned access token as `Authorization: Bearer <token>`.
 
 ## Security and uptime
 

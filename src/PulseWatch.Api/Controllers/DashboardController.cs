@@ -1,9 +1,10 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using PulseWatch.Application;
 using PulseWatch.Domain;
 
 namespace PulseWatch.Api.Controllers;
-[ApiController, Route("api/dashboard")]
+[ApiController, Authorize, Route("api/dashboard")]
 public sealed class DashboardController : ControllerBase
 {
     private readonly IMonitorStore _store; public DashboardController(IMonitorStore store) => _store = store;

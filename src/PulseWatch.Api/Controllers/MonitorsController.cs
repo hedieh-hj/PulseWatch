@@ -1,11 +1,13 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using PulseWatch.Api;
 using PulseWatch.Application;
 using PulseWatch.Domain;
 using DomainMonitor = PulseWatch.Domain.Monitor;
 
 namespace PulseWatch.Api.Controllers;
 
-[ApiController, Route("api/monitors")]
+[ApiController, Authorize, Route("api/monitors")]
 public sealed class MonitorsController : ControllerBase
 {
     private readonly IMonitorStore _store;
@@ -18,7 +20,7 @@ public sealed class MonitorsController : ControllerBase
 
     [HttpPost]
     public IActionResult Create(CreateMonitorRequest request)
-    { try { var monitor = new DomainMonitor(request.OwnerId, request.Name, new Uri(request.Url), request.HttpMethod); monitor.Configure(request.IntervalSeconds, request.TimeoutSeconds, request.ExpectedStatusCodes ?? new[] { 200 }, request.ExpectedResponseText, request.ResponseTimeThresholdMs, request.FollowRedirects, request.FailureThreshold, request.RecoveryThreshold); _store.Add(monitor); return Created($"/api/monitors/{monitor.Id}", monitor); } catch (ArgumentException ex) { return ValidationProblem(new ValidationProblemDetails(new Dictionary<string, string[]> { ["request"] = new[] { ex.Message } })); } }
+    { if (!User.TryGetUserId(out var ownerId)) return Unauthorized(); try { var monitor = new DomainMonitor(ownerId, request.Name, new Uri(request.Url), request.HttpMethod); monitor.Configure(request.IntervalSeconds, request.TimeoutSeconds, request.ExpectedStatusCodes ?? new[] { 200 }, request.ExpectedResponseText, request.ResponseTimeThresholdMs, request.FollowRedirects, request.FailureThreshold, request.RecoveryThreshold); _store.Add(monitor); return Created($"/api/monitors/{monitor.Id}", monitor); } catch (ArgumentException ex) { return ValidationProblem(new ValidationProblemDetails(new Dictionary<string, string[]> { ["request"] = new[] { ex.Message } })); } }
 
     [HttpGet("{id:guid}")] public IActionResult Get(Guid id) => _store.Monitors.FirstOrDefault(x => x.Id == id) is { } monitor ? Ok(monitor) : NotFound();
     [HttpPost("{id:guid}/pause")] public IActionResult Pause(Guid id) { var monitor = _store.Monitors.FirstOrDefault(x => x.Id == id); if (monitor is null) return NotFound(); monitor.Pause(); _store.Save(monitor); return Ok(monitor); }
@@ -28,4 +30,4 @@ public sealed class MonitorsController : ControllerBase
     [HttpPost("{id:guid}/check-now")] public async Task<IActionResult> CheckNow(Guid id, CancellationToken token) { var monitor = _store.Monitors.FirstOrDefault(x => x.Id == id); return monitor is null ? NotFound() : Ok(await _checks.ExecuteAsync(monitor, token)); }
 }
 
-public sealed record CreateMonitorRequest(Guid OwnerId, string Name, string Url, HttpMethodKind HttpMethod = HttpMethodKind.Get, int IntervalSeconds = 60, int TimeoutSeconds = 10, int[]? ExpectedStatusCodes = null, string? ExpectedResponseText = null, int? ResponseTimeThresholdMs = null, bool FollowRedirects = true, int FailureThreshold = 3, int RecoveryThreshold = 2);
+public sealed record CreateMonitorRequest(string Name, string Url, HttpMethodKind HttpMethod = HttpMethodKind.Get, int IntervalSeconds = 60, int TimeoutSeconds = 10, int[]? ExpectedStatusCodes = null, string? ExpectedResponseText = null, int? ResponseTimeThresholdMs = null, bool FollowRedirects = true, int FailureThreshold = 3, int RecoveryThreshold = 2);
