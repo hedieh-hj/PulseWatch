@@ -9,7 +9,8 @@ namespace PulseWatch.Api.Controllers;
 public sealed class MonitorsController : ControllerBase
 {
     private readonly IMonitorStore _store;
-    public MonitorsController(IMonitorStore store) => _store = store;
+    private readonly MonitorCheckService _checks;
+    public MonitorsController(IMonitorStore store, MonitorCheckService checks) { _store = store; _checks = checks; }
 
     [HttpGet]
     public IActionResult List([FromQuery] string? search, [FromQuery] MonitorStatus? status, [FromQuery] int page = 1, [FromQuery] int pageSize = 25)
@@ -24,6 +25,7 @@ public sealed class MonitorsController : ControllerBase
     [HttpPost("{id:guid}/resume")] public IActionResult Resume(Guid id) { var monitor = _store.Monitors.FirstOrDefault(x => x.Id == id); if (monitor is null) return NotFound(); monitor.Resume(); return Ok(monitor); }
     [HttpGet("{id:guid}/checks")] public IActionResult Checks(Guid id) => Ok(_store.Checks.Where(x => x.MonitorId == id).OrderByDescending(x => x.CheckedAtUtc).Take(100));
     [HttpGet("{id:guid}/uptime")] public IActionResult Uptime(Guid id) => Ok(new { monitorId = id, percentage = UptimeCalculator.Percentage(_store.Checks.Where(x => x.MonitorId == id)) });
+    [HttpPost("{id:guid}/check-now")] public async Task<IActionResult> CheckNow(Guid id, CancellationToken token) { var monitor = _store.Monitors.FirstOrDefault(x => x.Id == id); return monitor is null ? NotFound() : Ok(await _checks.ExecuteAsync(monitor, token)); }
 }
 
 public sealed record CreateMonitorRequest(Guid OwnerId, string Name, string Url, HttpMethodKind HttpMethod = HttpMethodKind.Get, int IntervalSeconds = 60, int TimeoutSeconds = 10, int[]? ExpectedStatusCodes = null, string? ExpectedResponseText = null, int? ResponseTimeThresholdMs = null, bool FollowRedirects = true, int FailureThreshold = 3, int RecoveryThreshold = 2);

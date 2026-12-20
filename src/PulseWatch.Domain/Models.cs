@@ -72,7 +72,7 @@ public sealed class Incident
 }
 
 public static class UptimeCalculator
-{ public static double Percentage(IEnumerable<CheckResult> checks) { var completed = checks.Where(x => x.FailureReason != FailureReason.Unknown).ToArray(); return completed.Length == 0 ? 0 : Math.Round(completed.Count(x => x.IsSuccess) * 100d / completed.Length, 3); } }
+{ public static double Percentage(IEnumerable<CheckResult> checks) { var completed = checks.ToArray(); return completed.Length == 0 ? 0 : Math.Round(completed.Count(x => x.IsSuccess) * 100d / completed.Length, 3); } }
 
 public static class SsrfGuard
 {
